@@ -1,6 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Hive.initFlutter();
+  await Hive.openBox('diaryBox');
+
+//  Hive V0.2
+//  final box = Hive.box('diaryBox');
+//  await box.put('test', 'こんにちはHive');
+//  print(box.get('test'));
+
   runApp(const MyApp());
 }
 
@@ -39,13 +50,50 @@ class DiaryHomePage extends StatefulWidget {
 class _DiaryHomePageState extends State<DiaryHomePage> {
   final List<DiaryEntry> diaries = [];
 
+//Hive V0.2
+  @override
+  void initState() {
+    super.initState();
+    loadDiaries();
+  }
+
+  void loadDiaries() {
+    final box = Hive.box('diaryBox');
+    final items = box.values.toList();
+
+    // HiveV0.2 Debug
+    //box.clear();
+    print(box.values.toList());
+    //
+    diaries.clear();
+
+    for (var item in items) {
+      diaries.add(
+        DiaryEntry(
+          text: item['text'],
+          date: DateTime.parse(item['date']),
+        ),
+      );
+    }
+    setState(() {});
+  }
+
   void addDiary(String text) {
+    final now = DateTime.now();
+    final box = Hive.box('diaryBox');
+
+    box.add({
+      'text': text,
+      'date': now.toIso8601String(),
+    });
+//
+
     setState(() {
       diaries.insert(
         0,
         DiaryEntry(
           text: text,
-          date: DateTime.now(),
+          date: now,
         ),
       );
     });
