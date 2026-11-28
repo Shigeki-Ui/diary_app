@@ -15,15 +15,19 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
+// Hive V0.2
 class DiaryEntry {
+  String id;
   String text;
   DateTime date;
 
   DiaryEntry({
+    required this.id,
     required this.text,
     required this.date,
   });
 }
+//
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -50,26 +54,28 @@ class DiaryHomePage extends StatefulWidget {
 class _DiaryHomePageState extends State<DiaryHomePage> {
   final List<DiaryEntry> diaries = [];
 
-//Hive V0.2
   @override
   void initState() {
     super.initState();
     loadDiaries();
   }
 
+//Hive V0.2
   void loadDiaries() {
     final box = Hive.box('diaryBox');
     final items = box.values.toList();
 
     // HiveV0.2 Debug
     //box.clear();
-    print(box.values.toList());
+    //print(box.values.toList());
+    print(box.toMap());
     //
     diaries.clear();
 
     for (var item in items) {
       diaries.add(
         DiaryEntry(
+          id: item['id'],
           text: item['text'],
           date: DateTime.parse(item['date']),
         ),
@@ -79,19 +85,24 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
   }
 
   void addDiary(String text) {
+    final id = DateTime.now().millisecondsSinceEpoch.toString();
     final now = DateTime.now();
     final box = Hive.box('diaryBox');
 
-    box.add({
-      'text': text,
-      'date': now.toIso8601String(),
-    });
+    box.put(
+      id,
+      {
+        'id': id,
+        'text': text,
+        'date': now.toIso8601String(),
+      }
+    );
 //
-
     setState(() {
       diaries.insert(
         0,
         DiaryEntry(
+          id: id,
           text: text,
           date: now,
         ),
@@ -99,11 +110,35 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     });
   }
 
+//  Hive V0.2
   void editDiary(int index, String text) {
+    final diary = diaries[index];
+    final box = Hive.box('diaryBox');
+    box.put(
+      diary.id,
+      {
+        'id': diary.id,
+        'text': text,
+        'date': diary.date.toIso8601String(),
+      },
+    );
+
     setState(() {
-      diaries[index].text = text;
+      diary.text = text;
     });
   }
+
+  void deleteDiary(int index) {
+    final diary = diaries[index];
+    final box = Hive.box('diaryBox');
+
+    box.delete(diary.id);
+    
+    setState(() {
+      diaries.removeAt(index);
+    });
+  }
+//
 
   Future<void> showDiaryDialog({
     String initialText = "",
@@ -170,6 +205,34 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
                     editDiary(index, text);
                   },
                 );
+              },
+              onLongPress: () async {
+                final result = await showDialog<bool>(
+                  context: context,
+                  builder: (context) {
+                    return AlertDialog(
+                      title: const Text("削除確認"),
+                      content: const Text("この日記を削除しますか？"),
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context, false);
+                          },
+                          child: const Text("キャンセル"),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(context, true);
+                          },
+                          child: const Text("削除"),
+                        ),
+                      ],
+                    );
+                  },
+                );
+                if (result == true) {
+                  deleteDiary(index);
+                }
               },
             ),
           );
