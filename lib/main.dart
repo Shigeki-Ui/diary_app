@@ -70,7 +70,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     // HiveV0.2 Debug
     //box.clear();
     //print(box.values.toList());
-    print(box.toMap());
+    //print(box.toMap());
     //
     diaries.clear();
 
@@ -84,6 +84,12 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
         ),
       );
     }
+    
+    // 新しい日付順に並べ替え
+    diaries.sort(
+      (a, b) => b.date.compareTo(a.date),
+    );
+
     setState(() {});
   }
 
