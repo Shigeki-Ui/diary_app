@@ -18,11 +18,13 @@ Future<void> main() async {
 // Hive V0.2
 class DiaryEntry {
   String id;
+  String mood;
   String text;
   DateTime date;
 
   DiaryEntry({
     required this.id,
+    required this.mood,
     required this.text,
     required this.date,
   });
@@ -68,7 +70,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     // HiveV0.2 Debug
     //box.clear();
     //print(box.values.toList());
-    //print(box.toMap());
+    print(box.toMap());
     //
     diaries.clear();
 
@@ -76,6 +78,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
       diaries.add(
         DiaryEntry(
           id: item['id'],
+          mood: item['mood'] ?? '😌',
           text: item['text'],
           date: DateTime.parse(item['date']),
         ),
@@ -84,7 +87,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     setState(() {});
   }
 
-  void addDiary(String text) {
+  void addDiary(String mood, String text) {
     final id = DateTime.now().millisecondsSinceEpoch.toString();
     final now = DateTime.now();
     final box = Hive.box('diaryBox');
@@ -93,6 +96,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
       id,
       {
         'id': id,
+        'mood': mood,
         'text': text,
         'date': now.toIso8601String(),
       }
@@ -103,6 +107,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
         0,
         DiaryEntry(
           id: id,
+          mood: mood,
           text: text,
           date: now,
         ),
@@ -111,19 +116,21 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
   }
 
 //  Hive V0.2
-  void editDiary(int index, String text) {
+  void editDiary(int index, String mood, String text) {
     final diary = diaries[index];
     final box = Hive.box('diaryBox');
     box.put(
       diary.id,
       {
         'id': diary.id,
+        'mood': mood,
         'text': text,
         'date': diary.date.toIso8601String(),
       },
     );
 
     setState(() {
+      diary.mood = mood;
       diary.text = text;
     });
   }
@@ -142,39 +149,85 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
 
   Future<void> showDiaryDialog({
     String initialText = "",
-    required Function(String) onSave,
+    String initialMood = "😌",
+    required Function(String, String) onSave,
   }) async {
     final controller = TextEditingController(
       text: initialText,
     );
 
+    String selectedMood = initialMood;
     await showDialog(
       context: context,
       builder: (_) {
-        return AlertDialog(
-          title: const Text("日記"),
-          content: TextField(
-            controller: controller,
-            maxLines: 5,
-            decoration: const InputDecoration(
-              hintText: "今日の出来事を書いてください",
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text("キャンセル"),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                onSave(controller.text);
-                Navigator.pop(context);
-              },
-              child: const Text("保存"),
-            ),
-          ],
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text("日記"),
+              content: Column(
+
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    maxLines: 5,
+                    decoration: const InputDecoration(
+                      hintText: "今日の出来事を書いてください",
+                    ),
+                  ),
+
+                  DropdownButton<String>(
+                    value: selectedMood,
+                    isExpanded: true,
+                    items: const [
+                      DropdownMenuItem(
+                        value: "😊",
+                        child: Text("😊 良い"),
+                      ),
+                      DropdownMenuItem(
+                        value: "😌",
+                        child: Text("😌 普通"),
+                      ),
+                      DropdownMenuItem(
+                        value: "😢",
+                        child: Text("😢 悲しい"),
+                      ),
+                      DropdownMenuItem(
+                        value: "😡",
+                        child: Text("😡 怒った"),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setDialogState(() {
+                        selectedMood = value!;
+                      });
+                    },
+                  ),
+
+                ],
+              ),
+
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text("キャンセル"),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    onSave(
+                      selectedMood,
+                      controller.text,
+                    );
+                    Navigator.pop(context);
+                  },
+                  child: const Text("保存"),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -200,15 +253,18 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
               vertical: 6
             ),
             child: ListTile(
-              title: Text(diary.text),
+              title: Text(
+                "${diary.text} ${diary.mood}",
+              ),
               subtitle: Text(
                 "${diary.date.year}/${diary.date.month}/${diary.date.day}",
               ),
               onTap: () {
                 showDiaryDialog(
                   initialText: diary.text,
-                  onSave: (text) {
-                    editDiary(index, text);
+                  initialMood: diary.mood,
+                  onSave: (mood, text) {
+                    editDiary(index, mood, text);
                   },
                 );
               },
