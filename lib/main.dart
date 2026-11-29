@@ -37,7 +37,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Diary App',
       theme: ThemeData(
-        colorSchemeSeed: Colors.blue,
+        colorSchemeSeed: Colors.brown,
       ),
       home: const DiaryHomePage(),
     );
@@ -68,7 +68,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     // HiveV0.2 Debug
     //box.clear();
     //print(box.values.toList());
-    print(box.toMap());
+    //print(box.toMap());
     //
     diaries.clear();
 
@@ -184,6 +184,8 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor:Theme.of(context).colorScheme.primary, 
+        foregroundColor: Colors.white,
         title: const Text("日記アプリ"),
       ),
       body: ListView.builder(
@@ -192,7 +194,11 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
           final diary = diaries[index];
 
           return Card(
-            margin: const EdgeInsets.all(8),
+            elevation: 3,
+            margin: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 6
+            ),
             child: ListTile(
               title: Text(diary.text),
               subtitle: Text(
@@ -239,12 +245,14 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
         },
       ),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Colors.white,
         onPressed: () {
           showDiaryDialog(
             onSave: addDiary,
           );
         },
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.edit),
       ),
     );
   }
