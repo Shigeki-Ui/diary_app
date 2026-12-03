@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +56,19 @@ class DiaryHomePage extends StatefulWidget {
 
 class _DiaryHomePageState extends State<DiaryHomePage> {
   final List<DiaryEntry> diaries = [];
+
+  // V0.5 Calender
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDay;
+
+  bool hasDiary(DateTime day) {
+    return diaries.any(
+      (diary) =>
+          diary.date.year == day.year &&
+          diary.date.month == day.month &&
+          diary.date.day == day.day,
+    );
+  }
 
   @override
   void initState() {
@@ -247,38 +261,94 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
         title: const Text("日記アプリ"),
       ),
       body: ListView.builder(
-        itemCount: diaries.length,
+        itemCount: diaries.length + 1,
         itemBuilder: (context, index) {
-        
-          // 先頭にカレンダーカードを表示
+
+          //V0.5 Calender  
           if (index == 0) {
             return Card(
               margin: const EdgeInsets.all(12),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    const Icon(
-                      Icons.calendar_month,
-                      size: 40,
-                      color: Colors.teal,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "${DateTime.now().year}/"
-                      "${DateTime.now().month.toString().padLeft(2, '0')}/"
-                      "${DateTime.now().day.toString().padLeft(2, '0')}",
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+              child: SizedBox(
+                height: 350,
+                child: TableCalendar(
+                  firstDay: DateTime.utc(2020, 1, 1),
+                  lastDay: DateTime.utc(2035, 12, 31),
+                  focusedDay: DateTime.now(),
                 ),
               ),
             );
           }
+          // 先頭にカレンダーカードを表示
+/*          if (index == 0) {
+            return Card(
+              margin: const EdgeInsets.all(12),
+              child: Material(
+                child: TableCalendar(
+                  firstDay: DateTime.utc(2020, 1, 1),
+                  lastDay: DateTime.utc(2035, 12, 31),
+                  focusedDay: DateTime.now(),
+                ),
+              ),
+            );
+          }
+*/
+/*
+          if (index == 0) {
+            return Card(
+              margin: const EdgeInsets.all(12),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Material(
+                  child: TableCalendar(
+                    firstDay: DateTime.utc(2020, 1, 1),
+                    lastDay: DateTime.utc(2035, 12, 31),
+                    focusedDay: _focusedDay,
 
+                    selectedDayPredicate: (day) {
+                      return isSameDay(
+                        _selectedDay,
+                        day,
+                      );
+                    },
+
+                    onDaySelected: (
+                      selectedDay,
+                      focusedDay,
+                    ) {
+                      setState(() {
+                        _selectedDay = selectedDay;
+                        _focusedDay = focusedDay;
+                      });
+                    },
+                  ),  
+                ),
+/* 
+                  calendarBuilders: CalendarBuilders(
+                    markerBuilder: (
+                      context,
+                      day,
+                      events,
+                    ) {
+                      if (hasDiary(day)) {
+                        return Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Colors.teal,
+                            shape: BoxShape.circle,
+                          ),
+                        );
+                      }
+
+                      return null;
+                    },
+                  ),  
+                ),
+*/
+              ),
+            );
+          }
+*/
           final diary = diaries[index - 1]; // カレンダーカードの分、インデックスをずらす
 
           return Card(
