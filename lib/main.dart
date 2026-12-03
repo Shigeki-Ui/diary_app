@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +56,19 @@ class DiaryHomePage extends StatefulWidget {
 
 class _DiaryHomePageState extends State<DiaryHomePage> {
   final List<DiaryEntry> diaries = [];
+
+  // V0.5 Calender
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDay;
+
+  bool hasDiary(DateTime day) {
+    return diaries.any(
+      (diary) =>
+          diary.date.year == day.year &&
+          diary.date.month == day.month &&
+          diary.date.day == day.day,
+    );
+  }
 
   @override
   void initState() {
@@ -174,15 +188,6 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
 
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    maxLines: 5,
-                    decoration: const InputDecoration(
-                      hintText: "今日の出来事を書いてください",
-                    ),
-                  ),
-
                   DropdownButton<String>(
                     value: selectedMood,
                     isExpanded: true,
@@ -211,6 +216,14 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
                     },
                   ),
 
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    maxLines: 5,
+                    decoration: const InputDecoration(
+                      hintText: "今日の出来事を書いてください",
+                    ),
+                  ),
                 ],
               ),
 
@@ -248,7 +261,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
         title: const Text("日記アプリ"),
       ),
       body: ListView.builder(
-        itemCount: diaries.length,
+        itemCount: diaries.length + 1,
         itemBuilder: (context, index) {
           final diary = diaries[index];
           // 日記の感情に応じてカードの色を変更
@@ -274,6 +287,60 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
             default:
               cardColor = Colors.grey.shade100;
           }
+          
+          // 先頭にカレンダーカードを表示
+          if (index == 0) {
+            return Card(
+              margin: const EdgeInsets.all(12),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: TableCalendar(
+                  firstDay: DateTime.utc(2020, 1, 1),
+                  lastDay: DateTime.utc(2035, 12, 31),
+                  focusedDay: _focusedDay,
+
+                  selectedDayPredicate: (day) {
+                    return isSameDay(
+                      _selectedDay,
+                      day,
+                    );
+                  },
+
+                  onDaySelected: (
+                    selectedDay,
+                    focusedDay,
+                  ) {
+                    setState(() {
+                      _selectedDay = selectedDay;
+                      _focusedDay = focusedDay;
+                    });
+                  },
+
+                  calendarBuilders: CalendarBuilders(
+                    todayBuilder: (
+                      context,
+                      day,
+                      focusedDay,
+                    ) {
+                      return Container(
+                        color: Colors.yellow,
+                        child: Center(
+                          child: Text(
+                            '${day.day}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ), 
+              ),
+            );
+          }
+
+          final diary = diaries[index - 1]; // カレンダーカードの分、インデックスをずらす
 
           return Card(
             color: cardColor,
@@ -284,15 +351,15 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
             ),
             child: ListTile(
               title: Text(
-                "${diary.text} ${diary.mood}",
+                "${diary.mood} ${diary.text}",
               ),
               subtitle: Text(
                 "${diary.date.year}/${diary.date.month}/${diary.date.day}",
               ),
               onTap: () {
                 showDiaryDialog(
-                  initialText: diary.text,
                   initialMood: diary.mood,
+                  initialText: diary.text,
                   onSave: (mood, text) {
                     editDiary(index, mood, text);
                   },
