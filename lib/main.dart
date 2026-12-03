@@ -251,8 +251,32 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
         itemCount: diaries.length,
         itemBuilder: (context, index) {
           final diary = diaries[index];
+          // 日記の感情に応じてカードの色を変更
+          Color cardColor;
+
+          switch (diary.mood) {
+            case "😊":
+              cardColor = Colors.green.shade100;
+              break;
+
+            case "😌":
+              cardColor = Colors.blue.shade100;
+              break;
+
+            case "😢":
+              cardColor = Colors.purple.shade100;
+              break;
+
+            case "😡":
+              cardColor = Colors.red.shade100;
+              break;
+
+            default:
+              cardColor = Colors.grey.shade100;
+          }
 
           return Card(
+            color: cardColor,
             elevation: 3,
             margin: const EdgeInsets.symmetric(
               horizontal: 12,
