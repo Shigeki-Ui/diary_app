@@ -166,6 +166,18 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     });
   }
 //
+  String? moodForDay(DateTime day) {
+    try {
+      return diaries.firstWhere(
+        (diary) =>
+            diary.date.year == day.year &&
+            diary.date.month == day.month &&
+            diary.date.day == day.day,
+      ).mood;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> showDiaryDialog({
     String initialText = "",
@@ -263,31 +275,6 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
       body: ListView.builder(
         itemCount: diaries.length + 1,
         itemBuilder: (context, index) {
-          final diary = diaries[index];
-          // 日記の感情に応じてカードの色を変更
-          Color cardColor;
-
-          switch (diary.mood) {
-            case "😊":
-              cardColor = Colors.green.shade100;
-              break;
-
-            case "😌":
-              cardColor = Colors.blue.shade100;
-              break;
-
-            case "😢":
-              cardColor = Colors.purple.shade100;
-              break;
-
-            case "😡":
-              cardColor = Colors.red.shade100;
-              break;
-
-            default:
-              cardColor = Colors.grey.shade100;
-          }
-          
           // 先頭にカレンダーカードを表示
           if (index == 0) {
             return Card(
@@ -317,19 +304,23 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
                   },
 
                   calendarBuilders: CalendarBuilders(
-                    todayBuilder: (
+                    markerBuilder: (
                       context,
                       day,
                       focusedDay,
                     ) {
-                      return Container(
-                        color: Colors.yellow,
-                        child: Center(
-                          child: Text(
-                            '${day.day}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                      final mood = moodForDay(day);
+
+                      if (mood == null) {
+                        return null;
+                      }
+
+                      return Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Text(
+                          mood,
+                          style: const TextStyle(
+                            fontSize: 12,
                           ),
                         ),
                       );
@@ -341,6 +332,29 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
           }
 
           final diary = diaries[index - 1]; // カレンダーカードの分、インデックスをずらす
+//          final diary = diaries[index];
+          // 日記の感情に応じてカードの色を変更
+          Color cardColor;
+          switch (diary.mood) {
+            case "😊":
+              cardColor = Colors.green.shade100;
+              break;
+
+            case "😌":
+              cardColor = Colors.blue.shade100;
+              break;
+
+            case "😢":
+              cardColor = Colors.purple.shade100;
+              break;
+
+            case "😡":
+              cardColor = Colors.red.shade100;
+              break;
+
+            default:
+              cardColor = Colors.grey.shade100;
+          }
 
           return Card(
             color: cardColor,
