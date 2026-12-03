@@ -279,76 +279,57 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
             );
           }
           // 先頭にカレンダーカードを表示
-/*          if (index == 0) {
-            return Card(
-              margin: const EdgeInsets.all(12),
-              child: Material(
-                child: TableCalendar(
-                  firstDay: DateTime.utc(2020, 1, 1),
-                  lastDay: DateTime.utc(2035, 12, 31),
-                  focusedDay: DateTime.now(),
-                ),
-              ),
-            );
-          }
-*/
-/*
           if (index == 0) {
             return Card(
               margin: const EdgeInsets.all(12),
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: Material(
-                  child: TableCalendar(
-                    firstDay: DateTime.utc(2020, 1, 1),
-                    lastDay: DateTime.utc(2035, 12, 31),
-                    focusedDay: _focusedDay,
+                child: TableCalendar(
+                  firstDay: DateTime.utc(2020, 1, 1),
+                  lastDay: DateTime.utc(2035, 12, 31),
+                  focusedDay: _focusedDay,
 
-                    selectedDayPredicate: (day) {
-                      return isSameDay(
-                        _selectedDay,
-                        day,
-                      );
-                    },
+                  selectedDayPredicate: (day) {
+                    return isSameDay(
+                      _selectedDay,
+                      day,
+                    );
+                  },
 
-                    onDaySelected: (
-                      selectedDay,
-                      focusedDay,
-                    ) {
-                      setState(() {
-                        _selectedDay = selectedDay;
-                        _focusedDay = focusedDay;
-                      });
-                    },
-                  ),  
-                ),
-/* 
+                  onDaySelected: (
+                    selectedDay,
+                    focusedDay,
+                  ) {
+                    setState(() {
+                      _selectedDay = selectedDay;
+                      _focusedDay = focusedDay;
+                    });
+                  },
+
                   calendarBuilders: CalendarBuilders(
-                    markerBuilder: (
+                    todayBuilder: (
                       context,
                       day,
-                      events,
+                      focusedDay,
                     ) {
-                      if (hasDiary(day)) {
-                        return Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Colors.teal,
-                            shape: BoxShape.circle,
+                      return Container(
+                        color: Colors.yellow,
+                        child: Center(
+                          child: Text(
+                            '${day.day}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        );
-                      }
-
-                      return null;
+                        ),
+                      );
                     },
-                  ),  
-                ),
-*/
+                  ),
+                ), 
               ),
             );
           }
-*/
+
           final diary = diaries[index - 1]; // カレンダーカードの分、インデックスをずらす
 
           return Card(
