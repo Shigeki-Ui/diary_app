@@ -174,15 +174,6 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
 
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    maxLines: 5,
-                    decoration: const InputDecoration(
-                      hintText: "今日の出来事を書いてください",
-                    ),
-                  ),
-
                   DropdownButton<String>(
                     value: selectedMood,
                     isExpanded: true,
@@ -211,6 +202,14 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
                     },
                   ),
 
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    maxLines: 5,
+                    decoration: const InputDecoration(
+                      hintText: "今日の出来事を書いてください",
+                    ),
+                  ),
                 ],
               ),
 
@@ -250,7 +249,37 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
       body: ListView.builder(
         itemCount: diaries.length,
         itemBuilder: (context, index) {
-          final diary = diaries[index];
+        
+          // 先頭にカレンダーカードを表示
+          if (index == 0) {
+            return Card(
+              margin: const EdgeInsets.all(12),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.calendar_month,
+                      size: 40,
+                      color: Colors.teal,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "${DateTime.now().year}/"
+                      "${DateTime.now().month.toString().padLeft(2, '0')}/"
+                      "${DateTime.now().day.toString().padLeft(2, '0')}",
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final diary = diaries[index - 1]; // カレンダーカードの分、インデックスをずらす
 
           return Card(
             elevation: 3,
@@ -260,15 +289,15 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
             ),
             child: ListTile(
               title: Text(
-                "${diary.text} ${diary.mood}",
+                "${diary.mood} ${diary.text}",
               ),
               subtitle: Text(
                 "${diary.date.year}/${diary.date.month}/${diary.date.day}",
               ),
               onTap: () {
                 showDiaryDialog(
-                  initialText: diary.text,
                   initialMood: diary.mood,
+                  initialText: diary.text,
                   onSave: (mood, text) {
                     editDiary(index, mood, text);
                   },
