@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'models/diary_entry.dart';
+import 'widgets/diary_dialog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -8,29 +10,8 @@ Future<void> main() async {
   await Hive.initFlutter();
   await Hive.openBox('diaryBox');
 
-//  Hive V0.2
-//  final box = Hive.box('diaryBox');
-//  await box.put('test', 'こんにちはHive');
-//  print(box.get('test'));
-
   runApp(const MyApp());
 }
-
-// Hive V0.2
-class DiaryEntry {
-  String id;
-  String mood;
-  String text;
-  DateTime date;
-
-  DiaryEntry({
-    required this.id,
-    required this.mood,
-    required this.text,
-    required this.date,
-  });
-}
-//
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -89,6 +70,11 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     diaries.clear();
 
     for (var item in items) {
+      if(item['date'] == null){
+        print("SKIP: $item");
+        continue;
+      }
+      
       diaries.add(
         DiaryEntry(
           id: item['id'],
@@ -136,34 +122,42 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
   }
 
 //  Hive V0.2
-  void editDiary(int index, String mood, String text) {
-    final diary = diaries[index];
+  void editDiary(String id, String mood, String text,DateTime date) {
+    //final diary = diaries[index];
     final box = Hive.box('diaryBox');
+    final oldData = box.get(id);
+
+    print(oldData);
+
     box.put(
-      diary.id,
+      id,
       {
-        'id': diary.id,
+        'id': id,
         'mood': mood,
         'text': text,
-        'date': diary.date.toIso8601String(),
+        'date': date.toIso8601String(),
+//        'date': oldData['data'],
       },
     );
 
-    setState(() {
-      diary.mood = mood;
-      diary.text = text;
-    });
+    print(box.get(id));
+    loadDiaries();
+//    setState(() {
+//      diary.mood = mood;
+//      diary.text = text;
   }
 
-  void deleteDiary(int index) {
-    final diary = diaries[index];
+  void deleteDiary(String id) {
+    //final diary = diaries[index];
     final box = Hive.box('diaryBox');
+    final oldData = box.get(id);
 
-    box.delete(diary.id);
+    box.delete(id);
     
-    setState(() {
-      diaries.removeAt(index);
-    });
+    loadDiaries();
+//    setState(() {
+//      diaries.removeAt(index);
+//    });
   }
 //
   String? moodForDay(DateTime day) {
@@ -177,91 +171,6 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
     } catch (_) {
       return null;
     }
-  }
-
-  Future<void> showDiaryDialog({
-    String initialText = "",
-    String initialMood = "😌",
-    required Function(String, String) onSave,
-  }) async {
-    final controller = TextEditingController(
-      text: initialText,
-    );
-
-    String selectedMood = initialMood;
-    await showDialog(
-      context: context,
-      builder: (_) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text("日記"),
-              content: Column(
-
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButton<String>(
-                    value: selectedMood,
-                    isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(
-                        value: "😊",
-                        child: Text("😊 良い"),
-                      ),
-                      DropdownMenuItem(
-                        value: "😌",
-                        child: Text("😌 普通"),
-                      ),
-                      DropdownMenuItem(
-                        value: "😢",
-                        child: Text("😢 悲しい"),
-                      ),
-                      DropdownMenuItem(
-                        value: "😡",
-                        child: Text("😡 怒った"),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setDialogState(() {
-                        selectedMood = value!;
-                      });
-                    },
-                  ),
-
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    maxLines: 5,
-                    decoration: const InputDecoration(
-                      hintText: "今日の出来事を書いてください",
-                    ),
-                  ),
-                ],
-              ),
-
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: const Text("キャンセル"),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    onSave(
-                      selectedMood,
-                      controller.text,
-                    );
-                    Navigator.pop(context);
-                  },
-                  child: const Text("保存"),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
   }
 
   @override
@@ -371,11 +280,12 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
                 "${diary.date.year}/${diary.date.month}/${diary.date.day}",
               ),
               onTap: () {
-                showDiaryDialog(
+                DiaryDialog.show(
+                  context: context,
                   initialMood: diary.mood,
                   initialText: diary.text,
-                  onSave: (mood, text) {
-                    editDiary(index, mood, text);
+                  onSave: (mood,text) {
+                    editDiary(diary.id, mood, text,diary.date);
                   },
                 );
               },
@@ -404,7 +314,7 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
                   },
                 );
                 if (result == true) {
-                  deleteDiary(index);
+                  deleteDiary(diary.id);
                 }
               },
             ),
@@ -415,7 +325,8 @@ class _DiaryHomePageState extends State<DiaryHomePage> {
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
         onPressed: () {
-          showDiaryDialog(
+          DiaryDialog.show(
+            context: context,
             onSave: addDiary,
           );
         },
